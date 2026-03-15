@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlgoTrader Pro — لوحة التحكم</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600&family=Tajawal:wght@300;400;500;700&display=swap');
+
+  :root {
+    --bg-0: #080b0f;
+    --bg-1: #0d1117;
+    --bg-2: #131920;
+    --bg-3: #1a2230;
+    --line: #1e2d3d;
+    --cyan: #00d4ff;
+    --green: #00e676;
+    --red: #ff3d5a;
+    --gold: #ffd166;
+    --purple: #b388ff;
+    --text: #c8d8e8;
+    --text-dim: #4a6880;
+    --text-mid: #7a9ab8;
+    --glow-cyan: 0 0 20px rgba(0,212,255,0.3);
+    --glow-green: 0 0 20px rgba(0,230,118,0.3);
+    --glow-red: 0 0 20px rgba(255,61,90,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-0);
+    color: var(--text);
+    font-family: 'Tajawal', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* SCANLINES */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 28px;
+    background: rgba(13,17,23,0.9);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    border: 2px solid var(--cyan);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    box-shadow: var(--glow-cyan);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: var(--glow-green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .clock {
+    color: var(--text-mid);
+    font-size: 13px;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 340px;
+    grid-template-rows: auto auto auto;
+    gap: 12px;
+    padding: 14px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: rgba(13,17,23,0.85);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    backdrop-filter: blur(8px);
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .card-header .tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid;
+  }
+
+  .tag-live { color: var(--green); border-color: var(--green); background: rgba(0,230,118,0.08); }
+  .tag-risk { color: var(--gold); border-color: var(--gold); background: rgba(255,209,102,0.08); }
+
+  /* ── STAT TILES ── */
+  .stats-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+  }
+
+  .stat-tile {
+    background: rgba(13,17,23,0.85);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-tile::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .stat-tile.cyan::before { background: var(--cyan); }
+  .stat-tile.green::before { background: var(--green); }
+  .stat-tile.red::before { background: var(--red); }
+  .stat-tile.gold::before { background: var(--gold); }
+  .stat-tile.purple::before { background: var(--purple); }
+
+  .stat-label {
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+    line-height: 1;
+  }
+
+  .stat-value.cyan { color: var(--cyan); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.red { color: var(--red); }
+  .stat-value.gold { color: var(--gold); }
+  .stat-value.purple { color: var(--purple); }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ── EQUITY CHART ── */
+  .chart-card {
+    grid-column: 1 / 3;
+  }
+
+  canvas {
+    display: block;
+  }
+
+  /* ── SIGNALS ── */
+  .signals-card {
+    grid-column: 3;
+  }
+
+  .signal-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: center;
+    transition: background 0.2s;
+  }
+
+  .signal-item:hover { background: rgba(255,255,255,0.02); }
+  .signal-item:last-child { border-bottom: none; }
+
+  .signal-symbol {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .signal-price {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mid);
+    margin-top: 2px;
+  }
+
+  .signal-badge {
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  .badge-buy { background: rgba(0,230,118,0.15); color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+  .badge-sell { background: rgba(255,61,90,0.15); color: var(--red); border: 1px solid rgba(255,61,90,0.3); }
+  .badge-wait { background: rgba(74,104,128,0.15); color: var(--text-dim); border: 1px solid rgba(74,104,128,0.2); }
+
+  .signal-rsi {
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .strength-bar {
+    width: 100%;
+    height: 3px;
+    background: var(--bg-3);
+    border-radius: 2px;
+    margin-top: 6px;
+    overflow: hidden;
+  }
+
+  .strength-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* ── OPEN TRADES ── */
+  .trades-sidebar {
+    grid-column: 4;
+    grid-row: 2 / 4;
+  }
+
+  .trade-item {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+
+  .trade-item::before {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 3px;
+  }
+
+  .trade-item.buy::before { background: var(--green); }
+  .trade-item.sell::before { background: var(--red); }
+
+  .trade-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .trade-symbol {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .trade-dir {
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 1px 8px;
+    border-radius: 3px;
+  }
+
+  .dir-buy { background: rgba(0,230,118,0.15); color: var(--green); }
+  .dir-sell { background: rgba(255,61,90,0.15); color: var(--red); }
+
+  .trade-prices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .trade-pnl {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .pnl-pos { color: var(--green); }
+  .pnl-neg { color: var(--red); }
+
+  .progress-track {
+    width: 100%;
+    height: 4px;
+    background: var(--bg-3);
+    border-radius: 2px;
+    margin-top: 6px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s;
+  }
+
+  .no-trades {
+    padding: 30px 16px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ── HISTORY TABLE ── */
+  .history-card {
+    grid-column: 1 / 4;
+  }
+
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+  }
+
+  .history-table th {
+    padding: 8px 14px;
+    text-align: right;
+    color: var(--text-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 400;
+  }
+
+  .history-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(30,45,61,0.5);
+    color: var(--text-mid);
+  }
+
+  .history-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .history-table tr:last-child td { border-bottom: none; }
+
+  .empty-msg {
+    padding: 30px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    AlgoTrader Pro
+  </div>
+  <div class="header-right">
+    <div class="status-dot"></div>
+    <span style="color:var(--green); font-size:12px;">LIVE SIMULATION</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- STAT TILES -->
+  <div class="stats-row">
+    <div class="stat-tile cyan">
+      <div class="stat-label">الرصيد</div>
+      <div class="stat-value cyan" id="s-balance">$10,000</div>
+      <div class="stat-sub" id="s-equity-sub">Equity: —</div>
+    </div>
+    <div class="stat-tile green">
+      <div class="stat-label">إجمالي الربح/الخسارة</div>
+      <div class="stat-value green" id="s-pnl">$0.00</div>
+      <div class="stat-sub" id="s-pnl-pct">0.00%</div>
+    </div>
+    <div class="stat-tile gold">
+      <div class="stat-label">نسبة الفوز</div>
+      <div class="stat-value gold" id="s-winrate">—</div>
+      <div class="stat-sub" id="s-wl">Win/Loss: —</div>
+    </div>
+    <div class="stat-tile purple">
+      <div class="stat-label">إجمالي الصفقات</div>
+      <div class="stat-value purple" id="s-total">0</div>
+      <div class="stat-sub" id="s-open">مفتوح: 0</div>
+    </div>
+    <div class="stat-tile green">
+      <div class="stat-label">صفقات مفتوحة</div>
+      <div class="stat-value green" id="s-open-count">0</div>
+      <div class="stat-sub">/ 3 حد أقصى</div>
+    </div>
+    <div class="stat-tile cyan">
+      <div class="stat-label">آخر تحديث</div>
+      <div class="stat-value" style="font-size:14px; color:var(--cyan)" id="s-updated">—</div>
+      <div class="stat-sub">نشط</div>
+    </div>
+  </div>
+
+  <!-- EQUITY CHART -->
+  <div class="card chart-card">
+    <div class="card-header">
+      منحنى رأس المال
+      <span class="tag tag-live">LIVE</span>
+    </div>
+    <canvas id="equityChart" height="180"></canvas>
+  </div>
+
+  <!-- SIGNALS -->
+  <div class="card signals-card">
+    <div class="card-header">
+      إشارات التداول
+      <span class="tag tag-live">LIVE</span>
+    </div>
+    <div id="signals-list"></div>
+  </div>
+
+  <!-- OPEN TRADES SIDEBAR -->
+  <div class="card trades-sidebar">
+    <div class="card-header">
+      الصفقات المفتوحة
+      <span class="tag tag-risk">SL/TP</span>
+    </div>
+    <div id="open-trades-list">
+      <div class="no-trades">لا توجد صفقات مفتوحة</div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="card history-card">
+    <div class="card-header">
+      سجل الصفقات المغلقة
+      <span style="color:var(--text-dim); font-size:10px;" id="history-count">0 صفقة</span>
+    </div>
+    <div id="history-body">
+      <div class="empty-msg" style="font-family:'Tajawal',sans-serif;">في انتظار إشارات السوق...</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── SIMULATED STATE ───────────────────────────────────────────────────────
+const state = {
+  balance: 10000,
+  equityCurve: [10000],
+  openTrades: [],
+  closedTrades: [],
+  signals: {},
+  prices: {
+    "BTC/USDT": 65000,
+    "ETH/USDT": 3200,
+    "EUR/USD": 1.0850,
+    "GBP/USD": 1.2700,
+  },
+  idCounter: 0,
+};
+
+const BASE = { ...state.prices };
+const VOL = {
+  "BTC/USDT": 0.004,
+  "ETH/USDT": 0.005,
+  "EUR/USD": 0.0003,
+  "GBP/USD": 0.0003,
+};
+
+// Price history
+const priceHistory = {};
+const hiHistory = {};
+const loHistory = {};
+const symbols = ["BTC/USDT","ETH/USDT","EUR/USD","GBP/USD"];
+
+symbols.forEach(s => {
+  priceHistory[s] = [];
+  hiHistory[s] = [];
+  loHistory[s] = [];
+  let p = BASE[s];
+  for(let i = 0; i < 100; i++) {
+    const v = p * VOL[s];
+    p = Math.max(p + (Math.random()-0.5)*2*v, p * 0.9);
+    priceHistory[s].push(p);
+    hiHistory[s].push(p + Math.random()*v*0.5);
+    loHistory[s].push(p - Math.random()*v*0.5);
+  }
+});
+
+// ─── INDICATORS ────────────────────────────────────────────────────────────
+function ema(prices, n) {
+  if(prices.length < n) return prices[prices.length-1];
+  const k = 2/(n+1);
+  let val = prices.slice(0,n).reduce((a,b)=>a+b,0)/n;
+  for(let i=n;i<prices.length;i++) val = prices[i]*k + val*(1-k);
+  return val;
+}
+
+function rsi(prices, n=14) {
+  if(prices.length < n+1) return 50;
+  const d = prices.slice(-n-1).map((v,i,a)=> i>0 ? v-a[i-1] : 0).slice(1);
+  const g = d.map(x=>x>0?x:0);
+  const l = d.map(x=>x<0?-x:0);
+  const ag = g.reduce((a,b)=>a+b,0)/n;
+  const al = l.reduce((a,b)=>a+b,0)/n;
+  if(al===0) return 100;
+  return 100 - 100/(1+ag/al);
+}
+
+function atr(hi,lo,cl,n=14) {
+  if(cl.length<2) return cl[0]*0.01;
+  const tr=[];
+  for(let i=1;i<Math.min(cl.length,n+1);i++){
+    tr.push(Math.max(hi[i]-lo[i], Math.abs(hi[i]-cl[i-1]), Math.abs(lo[i]-cl[i-1])));
+  }
+  return tr.reduce((a,b)=>a+b,0)/tr.length;
+}
+
+function analyze(symbol) {
+  const prices = priceHistory[symbol];
+  if(prices.length < 25) return {signal:"WAIT",strength:0,rsi:50};
+  const ef = ema(prices,9), es = ema(prices,21);
+  const efp = ema(prices.slice(0,-1),9), esp = ema(prices.slice(0,-1),21);
+  const r = rsi(prices);
+  const a = atr(hiHistory[symbol],loHistory[symbol],prices);
+  let signal="WAIT", strength=0;
+  if(efp<=esp && ef>es && r<70){ signal="BUY"; strength=Math.min(100,Math.round((1-r/100)*100+30)); }
+  else if(efp>=esp && ef<es && r>30){ signal="SELL"; strength=Math.min(100,Math.round((r/100)*100+30)); }
+  return {signal,strength,rsi:r,ema_fast:ef,ema_slow:es,atr:a};
+}
+
+// ─── TICK ───────────────────────────────────────────────────────────────────
+let tick = 0;
+function doTick() {
+  symbols.forEach(s => {
+    const v = state.prices[s] * VOL[s];
+    const dp = (Math.random()-0.485)*2*v;
+    const np = Math.max(state.prices[s]+dp, BASE[s]*0.7);
+    state.prices[s] = np;
+    priceHistory[s].push(np);
+    hiHistory[s].push(np + Math.random()*v*0.3);
+    loHistory[s].push(np - Math.random()*v*0.3);
+    if(priceHistory[s].length > 200){ priceHistory[s].shift(); hiHistory[s].shift(); loHistory[s].shift(); }
+    state.signals[s] = analyze(s);
+  });
+  tick++;
+
+  // Entry check every 6 ticks
+  if(tick % 6 === 0) symbols.forEach(tryEntry);
+
+  // Update open trades
+  updateTrades();
+
+  // Equity
+  const fp = state.openTrades.reduce((a,t)=>a+calcPnl(t),0);
+  const eq = state.balance + fp;
+  state.equityCurve.push(eq);
+  if(state.equityCurve.length > 200) state.equityCurve.shift();
+}
+
+function calcPnl(t) {
+  const cp = state.prices[t.symbol];
+  return t.dir==="BUY" ? (cp - t.entry)*t.size : (t.entry - cp)*t.size;
+}
+
+function tryEntry(symbol) {
+  if(state.openTrades.length >= 3) return;
+  if(state.openTrades.find(t=>t.symbol===symbol)) return;
+  const sig = state.signals[symbol];
+  if(!sig || (sig.signal!=="BUY" && sig.signal!=="SELL")) return;
+  if(sig.strength < 40) return;
+
+  const price = state.prices[symbol];
+  const a = sig.atr || price * 0.01;
+  const slDist = Math.max(price * 0.015, a * 1.5);
+  const tpDist = slDist * 2;
+  const sl = sig.signal==="BUY" ? price - slDist : price + slDist;
+  const tp = sig.signal==="BUY" ? price + tpDist : price - tpDist;
+  const risk = state.balance * 0.02;
+  const size = risk / Math.abs(price - sl);
+
+  state.idCounter++;
+  state.openTrades.push({
+    id: state.idCounter,
+    symbol, dir: sig.signal, entry: price,
+    sl, tp, size, openedAt: new Date().toLocaleTimeString('ar-SA'),
+  });
+}
+
+function updateTrades() {
+  const still = [];
+  state.openTrades.forEach(t => {
+    const cp = state.prices[t.symbol];
+    const pnl = calcPnl(t);
+    let closed = false, reason = "";
+    if(t.dir==="BUY"){
+      if(cp<=t.sl){ closed=true; reason="Stop Loss"; }
+      else if(cp>=t.tp){ closed=true; reason="Take Profit"; }
+    } else {
+      if(cp>=t.sl){ closed=true; reason="Stop Loss"; }
+      else if(cp<=t.tp){ closed=true; reason="Take Profit"; }
+    }
+    if(closed){
+      state.balance += pnl;
+      state.closedTrades.unshift({...t, pnl, closePrice:cp, reason, closedAt: new Date().toLocaleTimeString('ar-SA')});
+      if(state.closedTrades.length > 50) state.closedTrades.pop();
+    } else {
+      still.push(t);
+    }
+  });
+  state.openTrades = still;
+}
+
+// ─── RENDER ─────────────────────────────────────────────────────────────────
+function fmtPrice(p) {
+  if(p > 100) return p.toFixed(2);
+  return p.toFixed(4);
+}
+
+function renderStats() {
+  const wins = state.closedTrades.filter(t=>t.pnl>0).length;
+  const total = state.closedTrades.length;
+  const pnl = state.closedTrades.reduce((a,t)=>a+t.pnl,0);
+  const fp = state.openTrades.reduce((a,t)=>a+calcPnl(t),0);
+  const equity = state.balance + fp;
+  const wr = total ? (wins/total*100).toFixed(1) : "—";
+  const pnlPct = ((pnl / 10000)*100).toFixed(2);
+
+  document.getElementById('s-balance').textContent = "$"+state.balance.toFixed(2);
+  document.getElementById('s-equity-sub').textContent = "Equity: $"+equity.toFixed(2);
+
+  const pnlEl = document.getElementById('s-pnl');
+  pnlEl.textContent = (pnl>=0?"+ ":"- ") + "$" + Math.abs(pnl).toFixed(2);
+  pnlEl.className = "stat-value " + (pnl>=0?"green":"red");
+  document.getElementById('s-pnl-pct').textContent = (pnl>=0?"+":"")+pnlPct+"%";
+
+  document.getElementById('s-winrate').textContent = wr === "—" ? "—" : wr+"%";
+  document.getElementById('s-wl').textContent = `Win/Loss: ${wins}/${total-wins}`;
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-open').textContent = `مفتوح: ${state.openTrades.length}`;
+  document.getElementById('s-open-count').textContent = state.openTrades.length;
+  document.getElementById('s-updated').textContent = new Date().toLocaleTimeString('ar-SA');
+}
+
+function renderSignals() {
+  const container = document.getElementById('signals-list');
+  container.innerHTML = symbols.map(s => {
+    const sig = state.signals[s] || {signal:"WAIT",strength:0,rsi:50};
+    const price = state.prices[s];
+    const bc = sig.signal==="BUY"?"badge-buy":sig.signal==="SELL"?"badge-sell":"badge-wait";
+    const label = sig.signal==="BUY"?"شراء":sig.signal==="SELL"?"بيع":"انتظار";
+    const fc = sig.signal==="BUY"?"var(--green)":sig.signal==="SELL"?"var(--red)":"var(--text-dim)";
+    return `<div class="signal-item">
+      <div>
+        <div class="signal-symbol">${s}</div>
+        <div class="signal-price">${fmtPrice(price)}</div>
+        <div class="signal-rsi">RSI: ${sig.rsi.toFixed(1)} | قوة: ${sig.strength}%</div>
+        <div class="strength-bar">
+          <div class="strength-fill" style="width:${sig.strength}%;background:${fc}"></div>
+        </div>
+      </div>
+      <div class="signal-badge ${bc}">${label}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderOpenTrades() {
+  const container = document.getElementById('open-trades-list');
+  if(!state.openTrades.length){
+    container.innerHTML = '<div class="no-trades">لا توجد صفقات مفتوحة</div>';
+    return;
+  }
+  container.innerHTML = state.openTrades.map(t => {
+    const cp = state.prices[t.symbol];
+    const pnl = calcPnl(t);
+    const pClass = pnl>=0?"pnl-pos":"pnl-neg";
+    const dirClass = t.dir==="BUY"?"buy":"sell";
+    const dirLabel = t.dir==="BUY"?"شراء":"بيع";
+    const dirBadge = t.dir==="BUY"?"dir-buy":"dir-sell";
+
+    // Progress to TP
+    const total = t.dir==="BUY" ? t.tp - t.entry : t.entry - t.tp;
+    const current = t.dir==="BUY" ? cp - t.entry : t.entry - cp;
+    const pct = Math.max(0, Math.min(100, (current/total)*100));
+    const barColor = pct > 60 ? "var(--green)" : pct > 30 ? "var(--gold)" : "var(--red)";
+
+    return `<div class="trade-item ${dirClass}">
+      <div class="trade-top">
+        <span class="trade-symbol">${t.symbol}</span>
+        <span class="trade-dir ${dirBadge}">${dirLabel}</span>
+      </div>
+      <div class="trade-prices">
+        <span>دخول: ${fmtPrice(t.entry)}</span>
+        <span>حالي: ${fmtPrice(cp)}</span>
+        <span style="color:var(--red)">SL: ${fmtPrice(t.sl)}</span>
+        <span style="color:var(--green)">TP: ${fmtPrice(t.tp)}</span>
+      </div>
+      <div class="trade-pnl ${pClass}">${pnl>=0?"+":""}$${pnl.toFixed(2)}</div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${pct}%;background:${barColor}"></div>
+      </div>
+      <div style="font-size:10px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;margin-top:4px;">${t.openedAt}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderHistory() {
+  const container = document.getElementById('history-body');
+  document.getElementById('history-count').textContent = state.closedTrades.length + " صفقة";
+  if(!state.closedTrades.length){
+    container.innerHTML = '<div class="empty-msg" style="font-family:Tajawal,sans-serif">في انتظار إشارات السوق...</div>';
+    return;
+  }
+  const rows = state.closedTrades.slice(0,12).map(t => {
+    const c = t.pnl>=0?"var(--green)":"var(--red)";
+    const sign = t.pnl>=0?"+":"";
+    return `<tr>
+      <td style="color:var(--text);font-weight:600">${t.symbol}</td>
+      <td style="color:${t.dir==="BUY"?"var(--green)":"var(--red)"}">${t.dir==="BUY"?"شراء":"بيع"}</td>
+      <td>${fmtPrice(t.entry)}</td>
+      <td>${fmtPrice(t.closePrice)}</td>
+      <td style="color:${c};font-weight:600">${sign}$${t.pnl.toFixed(2)}</td>
+      <td style="color:${t.reason==="Take Profit"?"var(--green)":"var(--red)"}">${t.reason}</td>
+      <td style="color:var(--text-dim)">${t.closedAt}</td>
+    </tr>`;
+  }).join('');
+
+  container.innerHTML = `<table class="history-table">
+    <thead><tr>
+      <th>الزوج</th><th>الاتجاه</th><th>الدخول</th><th>الخروج</th><th>PnL</th><th>السبب</th><th>الوقت</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+// ─── EQUITY CHART ────────────────────────────────────────────────────────────
+function renderChart() {
+  const canvas = document.getElementById('equityChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth; const H = 180;
+  canvas.width = W; canvas.height = H;
+
+  const data = state.equityCurve;
+  if(data.length < 2) return;
+
+  const mn = Math.min(...data)*0.999;
+  const mx = Math.max(...data)*1.001;
+  const range = mx - mn || 1;
+
+  const xStep = W / (data.length - 1);
+  const toY = v => H - 10 - ((v-mn)/range)*(H-20);
+
+  // Gradient fill
+  const grad = ctx.createLinearGradient(0,0,0,H);
+  const lastVal = data[data.length-1];
+  const isUp = lastVal >= 10000;
+  if(isUp){
+    grad.addColorStop(0,'rgba(0,230,118,0.25)');
+    grad.addColorStop(1,'rgba(0,230,118,0)');
+  } else {
+    grad.addColorStop(0,'rgba(255,61,90,0.2)');
+    grad.addColorStop(1,'rgba(255,61,90,0)');
+  }
+
+  ctx.clearRect(0,0,W,H);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(30,45,61,0.5)';
+  ctx.lineWidth = 1;
+  for(let i=0;i<4;i++){
+    const y = 10 + (H-20)*i/3;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+
+  // Fill
+  ctx.beginPath();
+  ctx.moveTo(0, toY(data[0]));
+  data.forEach((v,i)=>{ if(i>0) ctx.lineTo(i*xStep, toY(v)); });
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+
+  // Line
+  const lineColor = isUp ? '#00e676' : '#ff3d5a';
+  ctx.beginPath();
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 2;
+  ctx.shadowColor = lineColor;
+  ctx.shadowBlur = 6;
+  data.forEach((v,i)=>{ i===0 ? ctx.moveTo(0,toY(v)) : ctx.lineTo(i*xStep,toY(v)); });
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Baseline (initial)
+  const baseY = toY(10000);
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(74,104,128,0.5)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4,4]);
+  ctx.moveTo(0,baseY); ctx.lineTo(W,baseY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Current value label
+  ctx.fillStyle = lineColor;
+  ctx.font = '600 12px "IBM Plex Mono"';
+  ctx.textAlign = 'right';
+  ctx.fillText('$'+lastVal.toFixed(2), W-8, toY(data[data.length-1])-8);
+}
+
+// ─── CLOCK ───────────────────────────────────────────────────────────────────
+function updateClock() {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('ar-SA');
+}
+
+// ─── MAIN LOOP ───────────────────────────────────────────────────────────────
+function loop() {
+  doTick();
+  renderStats();
+  renderSignals();
+  renderOpenTrades();
+  renderHistory();
+  renderChart();
+}
+
+setInterval(loop, 700);
+setInterval(updateClock, 1000);
+loop(); updateClock();
+
+window.addEventListener('resize', renderChart);
+</script>
+</body>
+</html>
